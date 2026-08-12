@@ -1,3 +1,5 @@
+
+Index · HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -667,11 +669,35 @@ function enableReminder(){
       reminderSettings = {time, enabled:true, lastFired:reminderSettings.lastFired};
       saveReminderSettings(reminderSettings);
       updateReminderUI();
+      playReminderSound();
       new Notification('grind.log', {body:'Reminder set for ' + time + '. Keep this tab open (or your installed app) for it to fire.'});
     } else {
       alert('Notification permission was blocked. Enable it in your browser/site settings to use reminders.');
     }
   });
+}
+ 
+function playReminderSound(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [880, 1108.73]; // A5, C#6 — short two-tone chime
+    notes.forEach((freq, i)=>{
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const startTime = ctx.currentTime + i*0.18;
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(0.25, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + 0.32);
+    });
+  }catch(e){
+    console.error('sound failed', e);
+  }
 }
  
 function checkReminder(){
@@ -695,6 +721,7 @@ function checkReminder(){
     }
  
     new Notification('grind.log — daily check-in', {body});
+    playReminderSound();
     reminderSettings.lastFired = today;
     saveReminderSettings(reminderSettings);
   }
@@ -707,4 +734,3 @@ loadState();
 </script>
 </body>
 </html>
- 
