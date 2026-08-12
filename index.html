@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>grind.log — CP Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14181B;
+    --surface:#1C2226;
+    --surface-2:#232B30;
+    --surface-3:#2A3338;
+    --border:#333E44;
+    --text:#EDEFEF;
+    --text-muted:#8A9499;
+    --text-faint:#5C666B;
+    --amber:#E8A33D;
+    --amber-dim:#8A6A2E;
+    --teal:#4FB6A8;
+    --teal-dim:#2E5C56;
+    --green:#6FCF97;
+    --red:#E8626B;
+    --font-display:'Space Grotesk',sans-serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    padding:24px;
+    min-height:100vh;
+    line-height:1.5;
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+
+  /* ---- Terminal header ---- */
+  .term{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:20px;
+  }
+  .term-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:10px 14px;
+    background:var(--surface-2);
+    border-bottom:1px solid var(--border);
+  }
+  .dot{width:10px;height:10px;border-radius:50%;}
+  .dot.r{background:#E8626B;} .dot.y{background:#E8A33D;} .dot.g{background:#6FCF97;}
+  .term-title{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--text-muted);
+    margin-left:8px;
+  }
+  .term-body{padding:20px;}
+  .prompt-line{
+    font-family:var(--font-mono);
+    color:var(--amber);
+    font-size:14px;
+    margin-bottom:14px;
+  }
+  .prompt-line span{color:var(--text-muted);}
+
+  .stats-row{
+    display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px;
+  }
+  .stat{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px 18px;
+    flex:1;min-width:130px;
+  }
+  .stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-mono);}
+  .stat-value{font-family:var(--font-display);font-size:26px;font-weight:700;margin-top:4px;}
+  .stat-value.amber{color:var(--amber);}
+  .stat-value.teal{color:var(--teal);}
+  .stat-value.green{color:var(--green);}
+
+  /* Targets */
+  .targets-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .targets-head h3{font-family:var(--font-display);font-size:15px;font-weight:600;}
+  .target-input-row{display:flex;gap:8px;margin-bottom:10px;}
+  input[type=text], input[type=number], input[type=date], textarea, select{
+    background:var(--surface-3);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:6px;
+    padding:9px 11px;
+    font-family:var(--font-body);
+    font-size:14px;
+    outline:none;
+  }
+  input:focus, textarea:focus, select:focus{border-color:var(--amber);}
+  .target-input-row input{flex:1;}
+  button{
+    background:var(--amber);
+    color:#1C1204;
+    border:none;
+    border-radius:6px;
+    padding:9px 16px;
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:opacity .15s;
+  }
+  button:hover{opacity:.85;}
+  button.secondary{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-muted);
+  }
+  button.teal{background:var(--teal);color:#0A211E;}
+  button.ghost{background:transparent;color:var(--text-faint);padding:4px 8px;font-size:12px;}
+  .target-list{list-style:none;display:flex;flex-direction:column;gap:6px;}
+  .target-item{
+    display:flex;align-items:center;gap:10px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:8px 10px;
+    font-size:14px;
+  }
+  .target-item.done{opacity:.5;text-decoration:line-through;}
+  .target-item input[type=checkbox]{accent-color:var(--amber);width:16px;height:16px;cursor:pointer;}
+  .target-item .del{margin-left:auto;cursor:pointer;color:var(--text-faint);font-size:13px;}
+  .empty{color:var(--text-faint);font-size:13px;font-style:italic;padding:6px 0;}
+
+  /* Section cards */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+    margin-bottom:20px;
+  }
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .card-head h2{font-family:var(--font-display);font-size:17px;font-weight:600;}
+  .card-head .sub{font-size:12px;color:var(--text-muted);font-family:var(--font-mono);}
+
+  /* Heatmap */
+  .heatmap-scroll{overflow-x:auto;padding-bottom:6px;}
+  .heatmap{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);gap:3px;}
+  .cell{width:13px;height:13px;border-radius:3px;background:var(--surface-3);}
+  .cell[data-lvl="1"]{background:var(--amber-dim);}
+  .cell[data-lvl="2"]{background:#B07E2E;}
+  .cell[data-lvl="3"]{background:var(--amber);}
+  .cell[data-lvl="4"]{background:#FFC968;}
+  .heat-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--text-faint);font-family:var(--font-mono);}
+  .heat-legend .cell{width:11px;height:11px;}
+
+  /* Two column layout */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media (max-width:820px){.cols{grid-template-columns:1fr;}}
+
+  /* Problem log form */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+  .form-grid input, .form-grid select{width:100%;}
+  .form-grid .full{grid-column:1/-1;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{
+    text-align:left;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);
+    text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid var(--border);
+  }
+  td{padding:8px;border-bottom:1px solid var(--surface-2);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  .badge{
+    display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-family:var(--font-mono);font-weight:600;
+  }
+  .badge.easy{background:rgba(111,207,151,.15);color:var(--green);}
+  .badge.medium{background:rgba(232,163,61,.15);color:var(--amber);}
+  .badge.hard{background:rgba(232,98,107,.15);color:var(--red);}
+  .badge.solved{background:rgba(111,207,151,.15);color:var(--green);}
+  .badge.attempted{background:rgba(232,163,61,.15);color:var(--amber);}
+  .badge.revise{background:rgba(232,98,107,.15);color:var(--red);}
+  .row-actions{cursor:pointer;color:var(--text-faint);font-size:13px;}
+  .scroll-table{max-height:280px;overflow-y:auto;}
+
+  /* Rating chart */
+  .chart-wrap{width:100%;}
+  svg{width:100%;height:auto;display:block;}
+  .rating-tick{font-family:var(--font-mono);font-size:10px;fill:var(--text-faint);}
+
+  /* Review journal */
+  .review-input textarea{width:100%;min-height:80px;resize:vertical;font-family:var(--font-body);}
+  .review-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;max-height:260px;overflow-y:auto;}
+  .review-entry{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .review-date{font-family:var(--font-mono);font-size:11px;color:var(--teal);margin-bottom:6px;}
+  .review-text{font-size:13.5px;color:var(--text);white-space:pre-wrap;}
+
+  footer{text-align:center;color:var(--text-faint);font-size:11px;font-family:var(--font-mono);margin-top:10px;padding-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="term">
+    <div class="term-bar">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      <div class="term-title">~/grind.log — daily driver</div>
+    </div>
+    <div class="term-body">
+      <div class="prompt-line"><span id="dateLine">$ date</span></div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Current streak</div>
+          <div class="stat-value amber" id="streakVal">0 days</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Longest streak</div>
+          <div class="stat-value" id="longestVal">0 days</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Problems solved</div>
+          <div class="stat-value teal" id="solvedVal">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">CodeChef rating</div>
+          <div class="stat-value green" id="ratingVal">—</div>
+        </div>
+      </div>
+
+      <div class="targets-head">
+        <h3>Today's target</h3>
+        <span class="sub" id="targetProgress" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);"></span>
+      </div>
+      <div class="target-input-row">
+        <input type="text" id="targetInput" placeholder="e.g. solve 2 DP problems, review yesterday's mistakes...">
+        <button onclick="addTarget()">Add</button>
+      </div>
+      <ul class="target-list" id="targetList"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Activity</h2>
+      <span class="sub">last 18 weeks · darker = more problems solved</span>
+    </div>
+    <div class="heatmap-scroll">
+      <div class="heatmap" id="heatmap"></div>
+    </div>
+    <div class="heat-legend">
+      <span>less</span>
+      <div class="cell"></div><div class="cell" data-lvl="1"></div><div class="cell" data-lvl="2"></div><div class="cell" data-lvl="3"></div><div class="cell" data-lvl="4"></div>
+      <span>more</span>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="card-head">
+        <h2>LeetCode log</h2>
+        <span class="sub" id="probCount">0 entries</span>
+      </div>
+      <div class="form-grid">
+        <input type="text" id="pName" placeholder="Problem name" class="full">
+        <select id="pDiff">
+          <option value="Easy">Easy</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="Hard">Hard</option>
+        </select>
+        <select id="pStatus">
+          <option value="Solved" selected>Solved</option>
+          <option value="Attempted">Attempted</option>
+          <option value="Revise">Needs revise</option>
+        </select>
+        <input type="text" id="pTopic" placeholder="Topic (e.g. DP, Graphs)" class="full">
+      </div>
+      <button onclick="addProblem()" style="width:100%;margin-bottom:14px;">Log problem</button>
+      <div class="scroll-table">
+        <table>
+          <thead><tr><th>Problem</th><th>Level</th><th>Status</th><th></th></tr></thead>
+          <tbody id="probTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>CodeChef contests</h2>
+        <span class="sub" id="contestCount">0 contests</span>
+      </div>
+      <div class="form-grid">
+        <input type="text" id="cName" placeholder="Contest name" class="full">
+        <input type="date" id="cDate">
+        <input type="number" id="cRating" placeholder="Rating after contest">
+      </div>
+      <button onclick="addContest()" style="width:100%;margin-bottom:14px;">Log contest</button>
+      <div class="chart-wrap" id="chartWrap"></div>
+      <div class="scroll-table" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Contest</th><th>Date</th><th>Rating</th><th></th></tr></thead>
+          <tbody id="contestTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Daily review</h2>
+      <span class="sub">what did you actually do today?</span>
+    </div>
+    <div class="review-input">
+      <textarea id="reviewInput" placeholder="e.g. Solved 2 mediums on graphs, felt shaky on Dijkstra — revisit tomorrow. Skipped CodeChef, low energy today."></textarea>
+      <button onclick="saveReview()" style="margin-top:10px;">Save today's review</button>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+
+  <footer>data saved automatically to this artifact · only visible to you</footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'tracker-data';
+let state = null;
+
+function todayStr(d=new Date()){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtDate(iso){
+  const d = new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function uid(){return Math.random().toString(36).slice(2,10);}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? JSON.parse(raw) : defaultState();
+  }catch(e){
+    state = defaultState();
+  }
+  render();
+}
+function defaultState(){
+  return { problems: [], contests: [], targets: {}, reviews: {} };
+}
+function persist(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.error('save failed', e);
+  }
+}
+
+/* ---------- Targets ---------- */
+function addTarget(){
+  const input = document.getElementById('targetInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const t = todayStr();
+  if(!state.targets[t]) state.targets[t] = [];
+  state.targets[t].push({id:uid(), text, done:false});
+  input.value='';
+  persist(); render();
+}
+function toggleTarget(id){
+  const t = todayStr();
+  const item = (state.targets[t]||[]).find(x=>x.id===id);
+  if(item){ item.done = !item.done; persist(); render(); }
+}
+function delTarget(id){
+  const t = todayStr();
+  state.targets[t] = (state.targets[t]||[]).filter(x=>x.id!==id);
+  persist(); render();
+}
+
+/* ---------- Problems ---------- */
+function addProblem(){
+  const name = document.getElementById('pName').value.trim();
+  if(!name) return;
+  const diff = document.getElementById('pDiff').value;
+  const status = document.getElementById('pStatus').value;
+  const topic = document.getElementById('pTopic').value.trim();
+  state.problems.unshift({id:uid(), date:todayStr(), name, diff, status, topic});
+  document.getElementById('pName').value='';
+  document.getElementById('pTopic').value='';
+  persist(); render();
+}
+function delProblem(id){
+  state.problems = state.problems.filter(p=>p.id!==id);
+  persist(); render();
+}
+
+/* ---------- Contests ---------- */
+function addContest(){
+  const name = document.getElementById('cName').value.trim();
+  const date = document.getElementById('cDate').value || todayStr();
+  const rating = parseInt(document.getElementById('cRating').value, 10);
+  if(!name || isNaN(rating)) return;
+  state.contests.push({id:uid(), name, date, rating});
+  state.contests.sort((a,b)=> a.date.localeCompare(b.date));
+  document.getElementById('cName').value='';
+  document.getElementById('cRating').value='';
+  document.getElementById('cDate').value='';
+  persist(); render();
+}
+function delContest(id){
+  state.contests = state.contests.filter(c=>c.id!==id);
+  persist(); render();
+}
+
+/* ---------- Reviews ---------- */
+function saveReview(){
+  const val = document.getElementById('reviewInput').value.trim();
+  if(!val) return;
+  state.reviews[todayStr()] = val;
+  document.getElementById('reviewInput').value='';
+  persist(); render();
+}
+
+/* ---------- Streak calc ---------- */
+function activeDatesSet(){
+  const dates = new Set();
+  state.problems.forEach(p=>dates.add(p.date));
+  Object.keys(state.reviews).forEach(d=>dates.add(d));
+  Object.entries(state.targets).forEach(([d,list])=>{
+    if(list.some(t=>t.done)) dates.add(d);
+  });
+  return dates;
+}
+function computeStreaks(){
+  const active = activeDatesSet();
+  let current = 0;
+  let cursor = new Date();
+  // if today has no activity yet, don't break streak, start checking from yesterday
+  if(!active.has(todayStr(cursor))){
+    cursor.setDate(cursor.getDate()-1);
+  }
+  while(active.has(todayStr(cursor))){
+    current++;
+    cursor.setDate(cursor.getDate()-1);
+  }
+  // longest streak
+  const sorted = Array.from(active).sort();
+  let longest = 0, run = 0, prev = null;
+  sorted.forEach(d=>{
+    if(prev){
+      const diff = (new Date(d) - new Date(prev))/86400000;
+      run = diff===1 ? run+1 : 1;
+    } else run = 1;
+    longest = Math.max(longest, run);
+    prev = d;
+  });
+  return {current, longest};
+}
+
+/* ---------- Heatmap ---------- */
+function renderHeatmap(){
+  const el = document.getElementById('heatmap');
+  el.innerHTML = '';
+  const counts = {};
+  state.problems.forEach(p=>{ if(p.status==='Solved') counts[p.date] = (counts[p.date]||0)+1; });
+
+  const weeks = 18;
+  const days = weeks*7;
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - days + 1);
+  // align start to Sunday
+  start.setDate(start.getDate() - start.getDay());
+
+  for(let i=0;i<days+7;i++){
+    const d = new Date(start);
+    d.setDate(start.getDate()+i);
+    if(d > end) break;
+    const key = todayStr(d);
+    const c = counts[key]||0;
+    let lvl = 0;
+    if(c>=1) lvl=1; if(c>=2) lvl=2; if(c>=4) lvl=3; if(c>=6) lvl=4;
+    const cell = document.createElement('div');
+    cell.className='cell';
+    if(lvl>0) cell.setAttribute('data-lvl', lvl);
+    cell.title = key + ' — ' + c + ' solved';
+    el.appendChild(cell);
+  }
+}
+
+/* ---------- Rating chart (SVG) ---------- */
+function renderChart(){
+  const wrap = document.getElementById('chartWrap');
+  const contests = state.contests;
+  if(contests.length===0){
+    wrap.innerHTML = '<div class="empty">No contests logged yet.</div>';
+    return;
+  }
+  const W=520,H=160,pad=30;
+  const ratings = contests.map(c=>c.rating);
+  const min = Math.min(...ratings)-30, max = Math.max(...ratings)+30;
+  const xStep = contests.length>1 ? (W-pad*2)/(contests.length-1) : 0;
+  const pts = contests.map((c,i)=>{
+    const x = pad + i*xStep;
+    const y = H-pad - ((c.rating-min)/(max-min))*(H-pad*2);
+    return {x,y,c};
+  });
+  const path = pts.map((p,i)=> (i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="var(--border)" stroke-width="1"/>`;
+  svg += `<path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2"/>`;
+  pts.forEach(p=>{
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="var(--teal)" />`;
+  });
+  svg += `<text x="${pad}" y="14" class="rating-tick">${max.toFixed(0)}</text>`;
+  svg += `<text x="${pad}" y="${H-pad+14}" class="rating-tick">${min.toFixed(0)}</text>`;
+  svg += `</svg>`;
+  wrap.innerHTML = svg;
+}
+
+/* ---------- Master render ---------- */
+function render(){
+  document.getElementById('dateLine').innerHTML = '$ date <span>&rarr; ' + new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'}) + '</span>';
+
+  const {current, longest} = computeStreaks();
+  document.getElementById('streakVal').textContent = current + (current===1?' day':' days');
+  document.getElementById('longestVal').textContent = longest + (longest===1?' day':' days');
+  document.getElementById('solvedVal').textContent = state.problems.filter(p=>p.status==='Solved').length;
+  document.getElementById('ratingVal').textContent = state.contests.length ? state.contests[state.contests.length-1].rating : '—';
+
+  // targets
+  const t = todayStr();
+  const list = state.targets[t] || [];
+  const targetList = document.getElementById('targetList');
+  targetList.innerHTML = '';
+  if(list.length===0){
+    targetList.innerHTML = '<div class="empty">No targets set for today yet.</div>';
+  } else {
+    list.forEach(item=>{
+      const li = document.createElement('li');
+      li.className = 'target-item' + (item.done?' done':'');
+      li.innerHTML = `<input type="checkbox" ${item.done?'checked':''} onchange="toggleTarget('${item.id}')"><span>${escapeHtml(item.text)}</span><span class="del" onclick="delTarget('${item.id}')">remove</span>`;
+      targetList.appendChild(li);
+    });
+  }
+  const done = list.filter(x=>x.done).length;
+  document.getElementById('targetProgress').textContent = list.length ? `${done}/${list.length} done` : '';
+
+  renderHeatmap();
+
+  // problems table
+  document.getElementById('probCount').textContent = state.problems.length + ' entries';
+  const probTable = document.getElementById('probTable');
+  probTable.innerHTML = '';
+  if(state.problems.length===0){
+    probTable.innerHTML = '<tr><td colspan="4" class="empty">Nothing logged yet — add your first problem above.</td></tr>';
+  } else {
+    state.problems.slice(0,50).forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(p.name)}${p.topic?`<br><span style="color:var(--text-faint);font-size:11px;">${escapeHtml(p.topic)}</span>`:''}</td>
+        <td><span class="badge ${p.diff.toLowerCase()}">${p.diff}</span></td>
+        <td><span class="badge ${p.status.toLowerCase().replace(' ','')==='needsrevise'?'revise':p.status.toLowerCase()}">${p.status}</span></td>
+        <td class="row-actions" onclick="delProblem('${p.id}')">✕</td>`;
+      probTable.appendChild(tr);
+    });
+  }
+
+  // contests
+  document.getElementById('contestCount').textContent = state.contests.length + ' contests';
+  const contestTable = document.getElementById('contestTable');
+  contestTable.innerHTML = '';
+  if(state.contests.length===0){
+    contestTable.innerHTML = '<tr><td colspan="4" class="empty">No contests logged yet.</td></tr>';
+  } else {
+    [...state.contests].reverse().forEach(c=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(c.name)}</td><td>${fmtDate(c.date)}</td><td style="color:var(--teal);font-family:var(--font-mono);">${c.rating}</td><td class="row-actions" onclick="delContest('${c.id}')">✕</td>`;
+      contestTable.appendChild(tr);
+    });
+  }
+  renderChart();
+
+  // reviews
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+  const reviewDates = Object.keys(state.reviews).sort().reverse();
+  if(reviewDates.length===0){
+    reviewList.innerHTML = '<div class="empty">No reviews written yet.</div>';
+  } else {
+    reviewDates.slice(0,30).forEach(d=>{
+      const div = document.createElement('div');
+      div.className='review-entry';
+      div.innerHTML = `<div class="review-date">${fmtDate(d)}</div><div class="review-text">${escapeHtml(state.reviews[d])}</div>`;
+      reviewList.appendChild(div);
+    });
+  }
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+document.getElementById('targetInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addTarget(); });
+document.getElementById('cRating').addEventListener('keydown', e=>{ if(e.key==='Enter') addContest(); });
+
+loadState();
+</script>
+</body>
+</html>
