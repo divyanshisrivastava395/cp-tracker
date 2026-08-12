@@ -36,7 +36,7 @@
     line-height:1.5;
   }
   .wrap{max-width:1100px;margin:0 auto;}
-
+ 
   /* ---- Terminal header ---- */
   .term{
     background:var(--surface);
@@ -67,7 +67,7 @@
     margin-bottom:14px;
   }
   .prompt-line span{color:var(--text-muted);}
-
+ 
   .stats-row{
     display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px;
   }
@@ -83,8 +83,18 @@
   .stat-value.amber{color:var(--amber);}
   .stat-value.teal{color:var(--teal);}
   .stat-value.green{color:var(--green);}
-
+ 
   /* Targets */
+  .reminder-row{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+    padding:10px 14px;margin-bottom:16px;
+  }
+  .reminder-label{font-size:13px;color:var(--text-muted);font-family:var(--font-mono);}
+  .reminder-row input[type=time]{padding:6px 8px;font-size:13px;}
+  .reminder-status{font-size:11px;color:var(--text-faint);font-family:var(--font-mono);margin-left:auto;}
+  .reminder-status.active{color:var(--green);}
+ 
   .targets-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
   .targets-head h3{font-family:var(--font-display);font-size:15px;font-weight:600;}
   .target-input-row{display:flex;gap:8px;margin-bottom:10px;}
@@ -133,7 +143,7 @@
   .target-item input[type=checkbox]{accent-color:var(--amber);width:16px;height:16px;cursor:pointer;}
   .target-item .del{margin-left:auto;cursor:pointer;color:var(--text-faint);font-size:13px;}
   .empty{color:var(--text-faint);font-size:13px;font-style:italic;padding:6px 0;}
-
+ 
   /* Section cards */
   .card{
     background:var(--surface);
@@ -145,7 +155,7 @@
   .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
   .card-head h2{font-family:var(--font-display);font-size:17px;font-weight:600;}
   .card-head .sub{font-size:12px;color:var(--text-muted);font-family:var(--font-mono);}
-
+ 
   /* Heatmap */
   .heatmap-scroll{overflow-x:auto;padding-bottom:6px;}
   .heatmap{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);gap:3px;}
@@ -156,16 +166,16 @@
   .cell[data-lvl="4"]{background:#FFC968;}
   .heat-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--text-faint);font-family:var(--font-mono);}
   .heat-legend .cell{width:11px;height:11px;}
-
+ 
   /* Two column layout */
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
   @media (max-width:820px){.cols{grid-template-columns:1fr;}}
-
+ 
   /* Problem log form */
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
   .form-grid input, .form-grid select{width:100%;}
   .form-grid .full{grid-column:1/-1;}
-
+ 
   table{width:100%;border-collapse:collapse;font-size:13px;}
   th{
     text-align:left;font-family:var(--font-mono);font-size:11px;color:var(--text-muted);
@@ -184,25 +194,25 @@
   .badge.revise{background:rgba(232,98,107,.15);color:var(--red);}
   .row-actions{cursor:pointer;color:var(--text-faint);font-size:13px;}
   .scroll-table{max-height:280px;overflow-y:auto;}
-
+ 
   /* Rating chart */
   .chart-wrap{width:100%;}
   svg{width:100%;height:auto;display:block;}
   .rating-tick{font-family:var(--font-mono);font-size:10px;fill:var(--text-faint);}
-
+ 
   /* Review journal */
   .review-input textarea{width:100%;min-height:80px;resize:vertical;font-family:var(--font-body);}
   .review-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;max-height:260px;overflow-y:auto;}
   .review-entry{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
   .review-date{font-family:var(--font-mono);font-size:11px;color:var(--teal);margin-bottom:6px;}
   .review-text{font-size:13.5px;color:var(--text);white-space:pre-wrap;}
-
+ 
   footer{text-align:center;color:var(--text-faint);font-size:11px;font-family:var(--font-mono);margin-top:10px;padding-bottom:10px;}
 </style>
 </head>
 <body>
 <div class="wrap">
-
+ 
   <div class="term">
     <div class="term-bar">
       <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
@@ -210,7 +220,7 @@
     </div>
     <div class="term-body">
       <div class="prompt-line"><span id="dateLine">$ date</span></div>
-
+ 
       <div class="stats-row">
         <div class="stat">
           <div class="stat-label">Current streak</div>
@@ -229,7 +239,14 @@
           <div class="stat-value green" id="ratingVal">—</div>
         </div>
       </div>
-
+ 
+      <div class="reminder-row">
+        <span class="reminder-label">⏰ Daily reminder</span>
+        <input type="time" id="reminderTime" value="19:00">
+        <button class="teal" id="reminderBtn" onclick="enableReminder()">Enable</button>
+        <span class="reminder-status" id="reminderStatus">not set</span>
+      </div>
+ 
       <div class="targets-head">
         <h3>Today's target</h3>
         <span class="sub" id="targetProgress" style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);"></span>
@@ -241,7 +258,7 @@
       <ul class="target-list" id="targetList"></ul>
     </div>
   </div>
-
+ 
   <div class="card">
     <div class="card-head">
       <h2>Activity</h2>
@@ -256,7 +273,7 @@
       <span>more</span>
     </div>
   </div>
-
+ 
   <div class="cols">
     <div class="card">
       <div class="card-head">
@@ -285,7 +302,7 @@
         </table>
       </div>
     </div>
-
+ 
     <div class="card">
       <div class="card-head">
         <h2>CodeChef contests</h2>
@@ -306,7 +323,7 @@
       </div>
     </div>
   </div>
-
+ 
   <div class="card">
     <div class="card-head">
       <h2>Daily review</h2>
@@ -318,14 +335,14 @@
     </div>
     <div class="review-list" id="reviewList"></div>
   </div>
-
+ 
   <footer>data saved automatically to this artifact · only visible to you</footer>
 </div>
-
+ 
 <script>
 const STORAGE_KEY = 'tracker-data';
 let state = null;
-
+ 
 function todayStr(d=new Date()){
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
@@ -334,7 +351,7 @@ function fmtDate(iso){
   return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 }
 function uid(){return Math.random().toString(36).slice(2,10);}
-
+ 
 function loadState(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -354,7 +371,7 @@ function persist(){
     console.error('save failed', e);
   }
 }
-
+ 
 /* ---------- Targets ---------- */
 function addTarget(){
   const input = document.getElementById('targetInput');
@@ -376,7 +393,7 @@ function delTarget(id){
   state.targets[t] = (state.targets[t]||[]).filter(x=>x.id!==id);
   persist(); render();
 }
-
+ 
 /* ---------- Problems ---------- */
 function addProblem(){
   const name = document.getElementById('pName').value.trim();
@@ -393,7 +410,7 @@ function delProblem(id){
   state.problems = state.problems.filter(p=>p.id!==id);
   persist(); render();
 }
-
+ 
 /* ---------- Contests ---------- */
 function addContest(){
   const name = document.getElementById('cName').value.trim();
@@ -411,7 +428,7 @@ function delContest(id){
   state.contests = state.contests.filter(c=>c.id!==id);
   persist(); render();
 }
-
+ 
 /* ---------- Reviews ---------- */
 function saveReview(){
   const val = document.getElementById('reviewInput').value.trim();
@@ -420,7 +437,7 @@ function saveReview(){
   document.getElementById('reviewInput').value='';
   persist(); render();
 }
-
+ 
 /* ---------- Streak calc ---------- */
 function activeDatesSet(){
   const dates = new Set();
@@ -456,14 +473,14 @@ function computeStreaks(){
   });
   return {current, longest};
 }
-
+ 
 /* ---------- Heatmap ---------- */
 function renderHeatmap(){
   const el = document.getElementById('heatmap');
   el.innerHTML = '';
   const counts = {};
   state.problems.forEach(p=>{ if(p.status==='Solved') counts[p.date] = (counts[p.date]||0)+1; });
-
+ 
   const weeks = 18;
   const days = weeks*7;
   const end = new Date();
@@ -471,7 +488,7 @@ function renderHeatmap(){
   start.setDate(end.getDate() - days + 1);
   // align start to Sunday
   start.setDate(start.getDate() - start.getDay());
-
+ 
   for(let i=0;i<days+7;i++){
     const d = new Date(start);
     d.setDate(start.getDate()+i);
@@ -487,7 +504,7 @@ function renderHeatmap(){
     el.appendChild(cell);
   }
 }
-
+ 
 /* ---------- Rating chart (SVG) ---------- */
 function renderChart(){
   const wrap = document.getElementById('chartWrap');
@@ -506,7 +523,7 @@ function renderChart(){
     return {x,y,c};
   });
   const path = pts.map((p,i)=> (i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
-
+ 
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   svg += `<line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="var(--border)" stroke-width="1"/>`;
   svg += `<path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2"/>`;
@@ -518,17 +535,17 @@ function renderChart(){
   svg += `</svg>`;
   wrap.innerHTML = svg;
 }
-
+ 
 /* ---------- Master render ---------- */
 function render(){
   document.getElementById('dateLine').innerHTML = '$ date <span>&rarr; ' + new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'}) + '</span>';
-
+ 
   const {current, longest} = computeStreaks();
   document.getElementById('streakVal').textContent = current + (current===1?' day':' days');
   document.getElementById('longestVal').textContent = longest + (longest===1?' day':' days');
   document.getElementById('solvedVal').textContent = state.problems.filter(p=>p.status==='Solved').length;
   document.getElementById('ratingVal').textContent = state.contests.length ? state.contests[state.contests.length-1].rating : '—';
-
+ 
   // targets
   const t = todayStr();
   const list = state.targets[t] || [];
@@ -546,9 +563,9 @@ function render(){
   }
   const done = list.filter(x=>x.done).length;
   document.getElementById('targetProgress').textContent = list.length ? `${done}/${list.length} done` : '';
-
+ 
   renderHeatmap();
-
+ 
   // problems table
   document.getElementById('probCount').textContent = state.problems.length + ' entries';
   const probTable = document.getElementById('probTable');
@@ -565,7 +582,7 @@ function render(){
       probTable.appendChild(tr);
     });
   }
-
+ 
   // contests
   document.getElementById('contestCount').textContent = state.contests.length + ' contests';
   const contestTable = document.getElementById('contestTable');
@@ -580,7 +597,7 @@ function render(){
     });
   }
   renderChart();
-
+ 
   // reviews
   const reviewList = document.getElementById('reviewList');
   reviewList.innerHTML = '';
@@ -596,15 +613,98 @@ function render(){
     });
   }
 }
-
+ 
 function escapeHtml(s){
   return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
-
+ 
 document.getElementById('targetInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addTarget(); });
 document.getElementById('cRating').addEventListener('keydown', e=>{ if(e.key==='Enter') addContest(); });
-
+ 
+/* ---------- Reminder notifications ---------- */
+const REMINDER_KEY = 'tracker-reminder';
+ 
+function loadReminderSettings(){
+  try{
+    const raw = localStorage.getItem(REMINDER_KEY);
+    return raw ? JSON.parse(raw) : {time:'19:00', enabled:false, lastFired:null};
+  }catch(e){
+    return {time:'19:00', enabled:false, lastFired:null};
+  }
+}
+function saveReminderSettings(s){
+  localStorage.setItem(REMINDER_KEY, JSON.stringify(s));
+}
+ 
+let reminderSettings = loadReminderSettings();
+ 
+function updateReminderUI(){
+  document.getElementById('reminderTime').value = reminderSettings.time;
+  const statusEl = document.getElementById('reminderStatus');
+  const btn = document.getElementById('reminderBtn');
+  if(reminderSettings.enabled && Notification.permission === 'granted'){
+    statusEl.textContent = 'on · fires ' + reminderSettings.time + ' (tab must be open)';
+    statusEl.classList.add('active');
+    btn.textContent = 'Update';
+  } else {
+    statusEl.textContent = 'not set';
+    statusEl.classList.remove('active');
+    btn.textContent = 'Enable';
+  }
+}
+ 
+function enableReminder(){
+  const time = document.getElementById('reminderTime').value;
+  if(!time) return;
+ 
+  if(!('Notification' in window)){
+    alert('This browser does not support notifications.');
+    return;
+  }
+ 
+  Notification.requestPermission().then(permission=>{
+    if(permission === 'granted'){
+      reminderSettings = {time, enabled:true, lastFired:reminderSettings.lastFired};
+      saveReminderSettings(reminderSettings);
+      updateReminderUI();
+      new Notification('grind.log', {body:'Reminder set for ' + time + '. Keep this tab open (or your installed app) for it to fire.'});
+    } else {
+      alert('Notification permission was blocked. Enable it in your browser/site settings to use reminders.');
+    }
+  });
+}
+ 
+function checkReminder(){
+  if(!reminderSettings.enabled || Notification.permission !== 'granted') return;
+  const now = new Date();
+  const nowStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const today = todayStr();
+ 
+  if(nowStr === reminderSettings.time && reminderSettings.lastFired !== today){
+    const list = state.targets[today] || [];
+    const undone = list.filter(t=>!t.done).length;
+    const solvedToday = state.problems.filter(p=>p.date===today && p.status==='Solved').length;
+ 
+    let body;
+    if(list.length===0 && solvedToday===0){
+      body = "No targets set and nothing logged today. Open the tracker and set something small.";
+    } else if(undone > 0){
+      body = undone + ' target(s) still open today. Quick check-in?';
+    } else {
+      body = 'Nice — targets done. Log your review before you close out the day.';
+    }
+ 
+    new Notification('grind.log — daily check-in', {body});
+    reminderSettings.lastFired = today;
+    saveReminderSettings(reminderSettings);
+  }
+}
+ 
+updateReminderUI();
+setInterval(checkReminder, 30000); // check every 30s
+ 
 loadState();
 </script>
 </body>
 </html>
+ 
